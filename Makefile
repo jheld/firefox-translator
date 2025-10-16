@@ -1,5 +1,5 @@
 .PHONY: lint lint-fix check build screenshots
-
+PODMAN=
 lint:
 	git grep -w println app/src/main/ && echo "Found println" && exit 1 || true
 	python3 scripts/check_extra_translations.py
@@ -7,7 +7,7 @@ lint:
 lint-fix:
 	./gradlew ktlintFormat
 build:
-	./build.sh
+	./build.sh --podman "$(PODMAN)"
 check:
 	./gradlew detekt detektHardcodedStrings
 
