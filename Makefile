@@ -1,5 +1,6 @@
 .PHONY: lint lint-fix check build screenshots
 PODMAN=
+CUSTOM_ARCH=
 lint:
 	git grep -w println app/src/main/ && echo "Found println" && exit 1 || true
 	python3 scripts/check_extra_translations.py
@@ -7,7 +8,7 @@ lint:
 lint-fix:
 	./gradlew ktlintFormat
 build:
-	./build.sh --podman "$(PODMAN)"
+	./build.sh --podman "$(PODMAN)" --custom-arch "$(CUSTOM_ARCH)"
 check:
 	./gradlew detekt detektHardcodedStrings
 

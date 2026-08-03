@@ -1,5 +1,4 @@
-FROM registry.gitlab.com/fdroid/fdroidserver:buildserver
-
+FROM registry.gitlab.com/fdroid/fdroidserver:buildserver AS base
 ENV ANDROID_SDK_ROOT=/opt/android-sdk
 ENV ANDROID_NDK_VERSION=28.0.13004108
 ENV ANDROID_HOME=$ANDROID_SDK_ROOT
@@ -15,7 +14,17 @@ RUN apt-get update && \
         cmake \
         ninja-build \
         libclang-dev \
-        rustup && \
+        rustup \
+        wget \
+        ca-certificates \
+        gnupg && \
+    wget -qO - https://packages.adoptium.net/artifactory/api/gpg/key/public | gpg --dearmor -o /usr/share/keyrings/adoptium.gpg && \
+    echo "deb [signed-by=/usr/share/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb trixie main" \
+        > /etc/apt/sources.list.d/adoptium.list && \
+    apt-get update && \
+    apt-get install -y temurin-17-jdk && \
+    update-alternatives --set java /usr/lib/jvm/temurin-17-jdk-amd64/bin/java && \
+    update-alternatives --set javac /usr/lib/jvm/temurin-17-jdk-amd64/bin/javac && \   
     rm -rf /var/lib/apt/lists/*
 
 RUN sdkmanager "ndk;${ANDROID_NDK_VERSION}" "platforms;android-34" "build-tools;34.0.0"
@@ -23,13 +32,14 @@ RUN sdkmanager "ndk;${ANDROID_NDK_VERSION}" "platforms;android-34" "build-tools;
 ENV ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION
 ENV ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION
 
+FROM base AS main
+ARG CUSTOM_ARCH="aarch64-linux-android x86_64-linux-android"
 ENV RUSTUP_HOME=/home/vagrant/.rustup
 ENV CARGO_HOME=/home/vagrant/.cargo
 ENV PATH="$CARGO_HOME/bin:$PATH"
-
 RUN mkdir -p /home/vagrant && \
     rustup default 1.88.0 && \
-    rustup target add aarch64-linux-android x86_64-linux-android armv7-linux-androideabi && \
+    rustup target add ${CUSTOM_ARCH} armv7-linux-androideabi && \
     cargo install cargo-ndk@4.1.2 --locked && \
     chmod -R a+rwX /home/vagrant
 
